@@ -1,0 +1,28 @@
+name: Build Helios
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Décompresser le projet
+        run: unzip -o HELIOS.zip -d projet
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Compiler
+        run: cd projet && gradle assembleDebug --no-daemon
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp projet/app/build/outputs/apk/debug/app-debug.apk Helios.apk
+          gh release create "v${{ github.run_number }}" Helios.apk --title "Helios ${{ github.run_number }}" --notes "APK Helios"
